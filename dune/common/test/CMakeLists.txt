@@ -122,6 +122,9 @@ dune_add_test(SOURCES dynmatrixtest.cc
 dune_add_test(SOURCES dynvectortest.cc
               LABELS quick)
 
+dune_add_test(SOURCES denseextentstest.cc
+              LABELS quick)
+
 dune_add_test(SOURCES densevectortest.cc
               LABELS quick)
 
