@@ -28,6 +28,8 @@ def test_default_communicator():
 
 
 def test_no_comm():
+    # No_Comm behaves like a singleton, calling it returns the same object
+    assert No_Comm() is No_Comm
     assert No_Comm == No_Comm
     assert not (No_Comm != No_Comm)
     # No_Comm is interpreted as MPI_COMM_SELF

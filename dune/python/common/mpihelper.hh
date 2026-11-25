@@ -166,6 +166,9 @@ namespace Dune::Python
       noCommCls.def( pybind11::init<>() );
       noCommCls.def( pybind11::self == pybind11::self );
       noCommCls.def( pybind11::self != pybind11::self );
+      // calling the exported No_Comm object returns the object itself, so that
+      // it can be used like a singleton: No_Comm() is No_Comm
+      noCommCls.def( "__call__", []( pybind11::object self ) { return self; } );
     }
 
     auto typeName = GenerateTypeName( "Dune::Communication", "Dune::MPIHelper::MPICommunicator" );
