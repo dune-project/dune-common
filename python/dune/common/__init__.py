@@ -4,7 +4,6 @@
 import logging
 import numpy as np
 import os
-import textwrap
 
 logger = logging.getLogger(__name__)
 
@@ -49,11 +48,9 @@ logformat = os.environ.get('DUNE_LOG_FORMAT', 'DUNE-%(levelname)s: %(message)s')
 
 logging.basicConfig(format=logformat, level=loglevel)
 
+from . import parallel
 from ._common import *
 from .deprecated import DeprecatedObject
-
-# we import the parallel submodule so that it is always available
-import dune.common.parallel as parallel
 
 def _fieldVectorGetItem(self,index):
     try:

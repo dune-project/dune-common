@@ -4,15 +4,18 @@
 import logging
 import textwrap
 from dune.packagemetadata import getCMakeFlags
-cmakeFlags = getCMakeFlags()
-logger = logging.getLogger(__name__)
 
-if 'HAVE_MPI' in cmakeFlags and cmakeFlags['HAVE_MPI']:
-    try:
-        from mpi4py import MPI
-        if MPI.COMM_WORLD.Get_rank() == 0:
-            logger.debug('MPI initialized successfully')
-    except ImportError:
+logger = logging.getLogger(__name__)
+cmakeFlags = getCMakeFlags()
+
+withMPI = bool(cmakeFlags.get('HAVE_MPI', False))
+
+try:
+    from mpi4py import MPI
+    if MPI.COMM_WORLD.Get_rank() >= 0:
+        logger.debug('MPI initialized successfully using mpi4py')
+except ImportError:
+    if withMPI:
         logger.debug('mpi4py not found but MPI used during configuration of dune-common')
         raise RuntimeError(textwrap.dedent("""
             The Dune modules were configured using MPI. For the Python bindings to work,
@@ -21,6 +24,5 @@ if 'HAVE_MPI' in cmakeFlags and cmakeFlags['HAVE_MPI']:
                 pip install mpi4py
             before rerunning your Dune script.
         """))
-    withMPI = True
-else:
-    withMPI = False
+    else:
+        logger.debug('dune not configured with mpi')
