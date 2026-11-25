@@ -18,6 +18,11 @@ import dune.common.parallel as parallel
 
 
 def test_default_communicator():
+    # dune.common.parallel provides the same objects as dune.common
+    assert parallel.comm is comm
+    assert parallel.Communication is Communication
+    assert parallel.No_Comm is No_Comm
+    assert dune.common.comm is comm
     if parallel.withMPI:
         from mpi4py import MPI
         assert comm.rank == MPI.COMM_WORLD.rank

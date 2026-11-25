@@ -26,3 +26,8 @@ except ImportError:
         """))
     else:
         logger.debug('dune not configured with mpi')
+
+# The communication objects are defined in the compiled module. They are
+# available from here to match the C++ header layout and, for compatibility,
+# also from `dune.common`.
+from ._common import Communication, No_Comm, comm
