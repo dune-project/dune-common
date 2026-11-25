@@ -10,12 +10,12 @@ cmakeFlags = getCMakeFlags()
 
 withMPI = bool(cmakeFlags.get('HAVE_MPI', False))
 
-try:
-    from mpi4py import MPI
-    if MPI.COMM_WORLD.Get_rank() >= 0:
-        logger.debug('MPI initialized successfully using mpi4py')
-except ImportError:
-    if withMPI:
+if withMPI:
+    try:
+        from mpi4py import MPI
+        if MPI.COMM_WORLD.Get_rank() >= 0:
+            logger.debug('MPI initialized successfully using mpi4py')
+    except ImportError:
         logger.debug('mpi4py not found but MPI used during configuration of dune-common')
         raise RuntimeError(textwrap.dedent("""
             The Dune modules were configured using MPI. For the Python bindings to work,
@@ -24,8 +24,8 @@ except ImportError:
                 pip install mpi4py
             before rerunning your Dune script.
         """))
-    else:
-        logger.debug('dune not configured with mpi')
+else:
+    logger.debug('dune not configured with mpi')
 
 # The communication objects are defined in the compiled module. They are
 # available from here to match the C++ header layout and, for compatibility,
