@@ -15,6 +15,13 @@ dune_python_add_test(NAME parallelcommunicationtest
                      LABELS quick
 )
 
+dune_python_add_test(NAME parallelwithoutmpi4pytest
+                     SCRIPT parallelwithoutmpi4pytest.py
+                     WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
+                     MPI_RANKS 1 2 4
+                     LABELS quick
+)
+
 dune_python_add_test(NAME tuplevectortest
                      SCRIPT tuplevectortest.py
                      WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}

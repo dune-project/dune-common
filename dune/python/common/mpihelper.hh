@@ -154,6 +154,38 @@ namespace Dune::Python
         }, "x"_a, "root"_a );
   }
 
+  //! \brief Make sure that MPI is initialized, as mpi4py would do it.
+  /**
+   * If MPI is already initialized, e.g., because mpi4py was imported first,
+   * nothing is done. Otherwise MPI is initialized with MPI_THREAD_MULTIPLE,
+   * which is the default of mpi4py, and MPI_Finalize is registered to be
+   * called when the Python interpreter exits.
+   *
+   * Dune::MPIHelper does not finalize MPI that it did not initialize itself
+   * and initializes with MPI_THREAD_SINGLE. Call this function before the
+   * first call to Dune::MPIHelper::instance(). Without MPI it does nothing.
+   */
+  inline static void initializeMPI ()
+  {
+#if HAVE_MPI
+    int initialized = 0;
+    MPI_Initialized( &initialized );
+    if( initialized )
+      return;
+
+    int provided = MPI_THREAD_SINGLE;
+    MPI_Init_thread( nullptr, nullptr, MPI_THREAD_MULTIPLE, &provided );
+
+    pybind11::module_::import( "atexit" ).attr( "register" )( pybind11::cpp_function( []
+        {
+          int finalized = 0;
+          MPI_Finalized( &finalized );
+          if( !finalized )
+            MPI_Finalize();
+        } ) );
+#endif
+  }
+
   inline static void registerCommunication ( pybind11::handle scope )
   {
     using Comm = Dune::Communication< Dune::MPIHelper::MPICommunicator >;
