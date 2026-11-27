@@ -54,6 +54,19 @@ def test_importing_mpi4py_later():
     assert Communication(MPI.COMM_SELF).size == 1
 
 
+class _FinalizeCheck:
+    """Verify MPI is still usable while Python objects are destroyed at exit."""
+
+    def __init__(self, c):
+        self._comm = c
+
+    def __del__(self):
+        self._comm.barrier()
+
+
+_finalize_check = _FinalizeCheck(comm)
+
+
 if __name__ == "__main__":
     test_without_mpi4py()
     test_importing_mpi4py_later()
