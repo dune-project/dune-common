@@ -29,6 +29,8 @@ PYBIND11_MODULE( _common, module )
   Dune::Python::registerDynamicVector<double>(module);
   Dune::Python::registerDynamicMatrix<double>(module);
 
+  // initialize MPI like mpi4py does, if mpi4py did not already do so
+  Dune::Python::initializeMPI();
   Dune::MPIHelper::instance();
   Dune::Python::registerCommunication(module);
 

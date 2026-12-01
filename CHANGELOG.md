@@ -107,6 +107,15 @@ In order to build the DUNE core modules you need at least the following software
 
 ## Python: Changelog
 
+- `dune.common.Communication` inroduces a tiny layer to th C++ `Dune::Communication`
+  interface. It can be constructed from an `mpi4py.MPI.Comm` and
+  from `dune.common.No_Comm`.
+
+- `mpi4py` is no longer required to import `dune.common`, even if dune was
+  configured with MPI. Without `mpi4py` MPI is initialized with
+  `MPI_THREAD_MULTIPLE`, like `mpi4py` does. The conversion from and to
+  `mpi4py.MPI.Comm` needs `mpi4py`.
+
 - Fix `dune.generator.algorithm.load` for calls that pass several source
   include files as a list. All listed files are now included in the generated
   module source, so multi-file algorithm definitions are compiled and cached

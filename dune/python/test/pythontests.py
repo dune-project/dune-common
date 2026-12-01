@@ -82,8 +82,76 @@ def test_class_export():
     # the 'B' class still keeps the old vector 'x' alive
     assert run("run",StringIO(runCode),cls) == 10**2*10*3
 
+commCheckCode="""
+#include <dune/common/parallel/communication.hh>
+#include <dune/common/parallel/mpihelper.hh>
+int getCommSize(Dune::Communication<Dune::MPIHelper::MPICommunicator> c) {
+  return c.size();
+}
+"""
+
+def test_communicator():
+    """
+    Test mapping between Dune::Communication and mpi4py.MPI.Comm
+    """
+    import dune.common
+    from dune.common import Communication, No_Comm, comm
+    from dune.generator.algorithm import load as loadAlgorithm
+
+    # Test JIT-compiled C++ function taking Dune::Communication by value
+    # (verifies implicit conversion works across translation units without mpi4py headers!)
+    getCommSize = loadAlgorithm("getCommSize", StringIO(commCheckCode), comm)
+
+    if dune.common.parallel.withMPI:
+        from mpi4py import MPI
+        c1 = Communication(MPI.COMM_WORLD)
+        c2 = Communication(c1)
+        c3 = Communication(dune.common.comm)
+        c4 = Communication(MPI.COMM_SELF)
+        c5 = Communication(No_Comm)
+        assert c1 == c2
+        assert c1 == c3
+        assert c1 != c4
+        assert c4 == c5
+        assert c1 == MPI.COMM_WORLD
+        assert MPI.COMM_WORLD == c1
+        assert c1 != MPI.COMM_SELF
+        assert c4 == MPI.COMM_SELF
+        assert c4 == No_Comm
+        assert c1 != None
+        assert c1.rank == MPI.COMM_WORLD.rank
+        assert c1.size == MPI.COMM_WORLD.size
+        assert c4.rank == 0
+        assert c4.size == 1
+
+        # Custom split communicator
+        split = MPI.COMM_WORLD.Split(color=MPI.COMM_WORLD.rank % 2, key=MPI.COMM_WORLD.rank)
+        try:
+            cs = Communication(split)
+            assert cs == split
+            assert cs.rank == split.rank
+            assert cs.size == split.size
+            # Implicit conversion into JIT-compiled C++ function
+            assert getCommSize(MPI.COMM_WORLD) == MPI.COMM_WORLD.size
+            assert getCommSize(MPI.COMM_SELF) == 1
+            assert getCommSize(split) == split.size
+            assert getCommSize(No_Comm) == 1
+        finally:
+            split.Free()
+    else:
+        c = Communication(dune.common.comm)
+        assert c == comm
+        assert c == No_Comm
+        assert No_Comm == c
+        assert c != None
+        assert c.rank == 0
+        assert c.size == 1
+        assert getCommSize(comm) == 1
+        assert getCommSize(No_Comm) == 1
+
 if __name__ == "__main__":
     from dune.packagemetadata import getDunePyDir
     _ = getDunePyDir()
     test_class_export()
     test_numpyvector()
+    test_communicator()

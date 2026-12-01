@@ -31,8 +31,7 @@ fi
 
 SED=sed
 GREP=grep
-CUT=cut
-ENV=env
+PRINTENV=printenv
 ECHO=echo
 
 # store compiler, provided as first argument to script
@@ -62,19 +61,20 @@ OLDFLAGS=$FLAGS
 FLAGS=
 for FLAG in $OLDFLAGS; do
   NEWFLAG=$FLAG
-  VARNAME=`$ECHO $FLAG | $GREP "\-D" | $SED 's/-D//g'`
-  for GRID in $GRIDS; do
-    if [ "$VARNAME" == "$GRID" ]; then
-      NEWFLAG="-D$GRIDTYPE"
-      break
-    fi
-  done
-  VARNAME=`$ECHO $VARNAME | $GREP "=" | $CUT -d "=" -f 1`
-  if [ "$VARNAME" != "" ]; then
-    VAR=`$ENV | $GREP $VARNAME`
-    if [ "$VAR" != "" ]; then
-      # add variable from environment to flags list
-      NEWFLAG="-D$VARNAME=${!VARNAME}"
+  if [[ "$FLAG" == -D* ]]; then
+    VARNAME="${FLAG#-D}"
+    for GRID in $GRIDS; do
+      if [ "$VARNAME" == "$GRID" ]; then
+        NEWFLAG="-D$GRIDTYPE"
+        break
+      fi
+    done
+    if [[ "$VARNAME" == *=* ]]; then
+      VARNAME="${VARNAME%%=*}"
+      if [[ "$VARNAME" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]] && VAL=$($PRINTENV "$VARNAME" 2>/dev/null); then
+        # add variable from environment to flags list
+        NEWFLAG="-D$VARNAME=$VAL"
+      fi
     fi
   fi
   FLAGS="$FLAGS $NEWFLAG"
