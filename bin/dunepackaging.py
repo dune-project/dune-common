@@ -177,12 +177,25 @@ def main(argv):
         # they get added to the package by scikit
         gitadd = ['git', 'add', 'setup.py', 'pyproject.toml']
         subprocess.call(gitadd)
+
+        # generate a temporary MANIFEST.in from the git-tracked files
+        gitfiles = subprocess.check_output(
+            ['git', 'ls-files'],
+            encoding='UTF-8'
+        ).splitlines()
+        with open('MANIFEST.in', 'w') as manifest:
+            for filename in gitfiles:
+                manifest.write('include {}\n'.format(filename))
+
         # run sdist
         build = [python, 'setup.py', 'sdist']
         subprocess.call(build, stdout=subprocess.DEVNULL)
         # undo the above git add
         gitreset = ['git', 'reset', 'setup.py', 'pyproject.toml']
         subprocess.call(gitreset)
+
+        # remove temporary MANIFEST.in
+        os.remove('MANIFEST.in')
 
         # restore README.md
         shutil.move('tmp_README.md', 'README.md')
