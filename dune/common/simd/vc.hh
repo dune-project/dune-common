@@ -279,6 +279,25 @@ namespace Dune {
         // version that gets the operators right, thus creating ambiguous
         // overloads.  Well, if guess it will be #ifdef time if it comes to
         // that.
+        //
+        // BACKWARDS COMPATIBILITY
+        // -----------------------
+        // The operators with the proxy on the left are members (see above),
+        // except for GCC before 14: it ignores the object parameter when it
+        // orders a member template against a non-member template (GCC PR
+        // 53499), so a member would be ambiguous with Vc's catch-all
+        // `operator@(U&&, Vector<T, Abi>)`.  GCC handles the mirrored friends
+        // correctly, which Clang up to 17 does not.  Only the signature and
+        // the name of the proxy object differ between the two forms.
+#if defined(__GNUC__) && !defined(__clang__) && __GNUC__ < 14
+#define DUNE_SIMD_VC_PROXY_LEFT_SIGNATURE(OP, ...)                      \
+        friend auto operator OP(Proxy&& self, const __VA_ARGS__ &r)
+#define DUNE_SIMD_VC_PROXY_LEFT_SELF self
+#else
+#define DUNE_SIMD_VC_PROXY_LEFT_SIGNATURE(OP, ...)                      \
+        auto operator OP(const __VA_ARGS__ &r) &&
+#define DUNE_SIMD_VC_PROXY_LEFT_SELF *this
+#endif
 #define DUNE_SIMD_VC_BINARY(OP)                                         \
         template<class T, class Abi>                                    \
         friend auto operator OP(const Vc::Vector<T, Abi> &l, Proxy&& r) \
@@ -287,10 +306,10 @@ namespace Dune {
           return l OP value_type(r);                                    \
         }                                                               \
         template<class T, class Abi>                                    \
-        auto operator OP(const Vc::Vector<T, Abi> &r) &&                \
+        DUNE_SIMD_VC_PROXY_LEFT_SIGNATURE(OP, Vc::Vector<T, Abi>)       \
           -> decltype(std::declval<value_type>() OP r)                  \
         {                                                               \
-          return value_type(*this) OP r;                                \
+          return value_type(DUNE_SIMD_VC_PROXY_LEFT_SELF) OP r;         \
         }                                                               \
         template<class T, std::size_t n, class Vec, std::size_t m>      \
         friend auto                                                     \
@@ -300,10 +319,10 @@ namespace Dune {
           return l OP value_type(r);                                    \
         }                                                               \
         template<class T, std::size_t n, class Vec, std::size_t m>      \
-        auto operator OP(const Vc::SimdArray<T, n, Vec, m> &r) &&       \
+        DUNE_SIMD_VC_PROXY_LEFT_SIGNATURE(OP, Vc::SimdArray<T, n, Vec, m>) \
           -> decltype(std::declval<value_type>() OP r)                  \
         {                                                               \
-          return value_type(*this) OP r;                                \
+          return value_type(DUNE_SIMD_VC_PROXY_LEFT_SELF) OP r;         \
         }
 
         DUNE_SIMD_VC_BINARY(*);
@@ -323,6 +342,8 @@ namespace Dune {
         DUNE_SIMD_VC_BINARY(==);
         DUNE_SIMD_VC_BINARY(!=);
 #undef DUNE_SIMD_VC_BINARY
+#undef DUNE_SIMD_VC_PROXY_LEFT_SIGNATURE
+#undef DUNE_SIMD_VC_PROXY_LEFT_SELF
 
         // this is needed to implement broadcast construction from proxy as
         // the unadorned assignment operator cannot be a non-member
