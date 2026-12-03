@@ -7,11 +7,14 @@
 # only used for the pypi dune packages. This file will not be included in
 # the build directory.
 #
+# See https://www.dune-project.org/dev/adding_python/ for docs on
+# Python packaging for Dune modules.
+#
 # This is uses the `Python-Requires` field in the `dune.modules` file to
 # populate the `requires` entry. Additional packages needed for the package
 # build should be added in the `dune.modules`. These packages will then also be
 # included in the package install from source.
 #
 [build-system]
-requires = ['cmake>=3.16', 'jinja2', 'ninja', 'numpy', 'pip>=21.a', 'portalocker', 'requests', 'scikit-build', 'setuptools>=41', 'wheel']
+requires = ['cmake>=3.16', 'jinja2', 'ninja', 'numpy', 'pip>=21', 'portalocker', 'requests', 'scikit-build', 'setuptools>=41', 'wheel']
 build-backend = 'setuptools.build_meta'
