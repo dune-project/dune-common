@@ -7,6 +7,9 @@
 # only used for the pypi dune packages. This file will not be included in
 # the build directory.
 #
+# See https://www.dune-project.org/dev/adding_python/ for docs on
+# Python packaging for Dune modules.
+#
 import os, sys
 here = os.path.dirname(os.path.abspath(__file__))
 mods = os.path.join(here, "python", "dune")
