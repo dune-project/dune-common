@@ -5,6 +5,8 @@
 #include <dune/common/fmatrix.hh>
 #include <dune/common/dynmatrix.hh>
 
+#include <vector>
+
 int main() try {
   bool passed = true;
 
@@ -324,6 +326,57 @@ int main() try {
     Dune::FieldVector<double, 2> x = {1, 2};
     Dune::FieldVector<double, 2> b(0);
     A.usmhv(2, x, b);
+    std::cout << "(line " << __LINE__ << ") Error: No exception thrown."
+              << std::endl;
+    passed = false;
+  } catch (const Dune::RangeError&) {
+    std::cout << "(line " << __LINE__
+              << ") All good: Exception thrown as expected." << std::endl;
+  }
+
+  // Matrix-vector multiplication with standard containers: correct sizes
+  try {
+    auto testStdContainers = [](const auto& A, auto x, auto b, auto xT, auto bT) {
+      A.mv(x, b);     A.mtv(xT, bT);
+      A.umv(x, b);    A.umtv(xT, bT);   A.umhv(xT, bT);
+      A.mmv(x, b);    A.mmtv(xT, bT);   A.mmhv(xT, bT);
+      A.usmv(2, x, b); A.usmtv(2, xT, bT); A.usmhv(2, xT, bT);
+    };
+
+    Dune::FieldMatrix<double, 2, 3> A = {{1, 2, 3}, {10, 20, 30}};
+    testStdContainers(A, std::vector<double>(3, 1.0), std::vector<double>(2, 0.0),
+                         std::vector<double>(2, 1.0), std::vector<double>(3, 0.0));
+
+    Dune::DynamicMatrix<double> B(2, 3, 5);
+    testStdContainers(B, std::vector<double>(3, 1.0), std::vector<double>(2, 0.0),
+                         std::vector<double>(2, 1.0), std::vector<double>(3, 0.0));
+    std::cout << "(line " << __LINE__
+              << ") All good: No exception thrown for std containers." << std::endl;
+  } catch (const Dune::RangeError&) {
+    std::cout << "(line " << __LINE__ << ") Error: Unexpected exception thrown."
+              << std::endl;
+    passed = false;
+  }
+
+  // Matrix-vector multiplication (mv) with std::vector: Input size incorrect
+  try {
+    Dune::FieldMatrix<double, 2, 3> A = {{1, 2, 3}, {10, 20, 30}};
+    std::vector<double> x = {1, 2};
+    std::vector<double> b(2, 0.0);
+    A.mv(x, b);
+    std::cout << "(line " << __LINE__ << ") Error: No exception thrown."
+              << std::endl;
+    passed = false;
+  } catch (const Dune::RangeError&) {
+    std::cout << "(line " << __LINE__
+              << ") All good: Exception thrown as expected." << std::endl;
+  }
+  // Matrix-vector multiplication (mv) with std::vector: Output size incorrect
+  try {
+    Dune::DynamicMatrix<double> A(2, 3, 5);
+    std::vector<double> x = {1, 2, 3};
+    std::vector<double> b(3, 0.0);
+    A.mv(x, b);
     std::cout << "(line " << __LINE__ << ") Error: No exception thrown."
               << std::endl;
     passed = false;
