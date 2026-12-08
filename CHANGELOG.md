@@ -45,6 +45,12 @@ In order to build the DUNE core modules you need at least the following software
 - `ParameterizedObjectFactory` has now a method `keys()` that returns a range
   of valid keys. One intended use case are improved diagnostics in user code.
 
+- With bounds checking enabled (`DUNE_CHECK_BOUNDS` or `DUNE_FMatrix_WITH_CHECKING`),
+  the matrix-vector multiplication methods like `mv` of `DenseMatrix` and `DiagonalMatrix`
+  now check the vector lengths with `size()` instead of `N()`. This allows to pass standard
+  containers like `std::vector`. Custom vector types passed to these methods
+  need a `size()` method if bounds checking is enabled.
+
 - Add a new multi-precision backend, `MPFR`, as alternative to the outdated `GMPXX`. It
   is implemented in the class `BigFloat` with a proper specialization of
   `std::numeric_limits` in `dune/common/bigfloat.hh`. Use `find_package(MPFR)` and
