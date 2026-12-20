@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: LicenseRef-GPL-2.0-only-with-DUNE-exception
 
 import os
+import tempfile
 import unittest
 from unittest.mock import patch
 
@@ -49,6 +50,36 @@ class ExtractCMakeFlagsTest(unittest.TestCase):
         self.assertEqual(flags["WHOLE_ARGUMENT"], "also two words")
         self.assertEqual(flags["LITERAL_QUOTES"], '"quoted value"')
         self.assertEqual(flags["EMPTY"], "")
+
+
+class ExtractCMakeFlagsFromOptsFileTest(unittest.TestCase):
+    OPTS = (
+        'CMAKE_FLAGS="\\\n'
+        ' -DCMAKE_BUILD_TYPE=Release \\\n'
+        ' -DUSE_FEATURE=ON \\\n'
+        '"\n'
+        'BUILDDIR=build-test\n'
+    )
+
+    def extract(self, content):
+        with tempfile.TemporaryDirectory() as tmpdir:
+            # use a path with a space to test proper quoting
+            optsFile = os.path.join(tmpdir, "my opts.opts")
+            with open(optsFile, "w", newline="") as f:
+                f.write(content)
+            with patch.object(packagemetadata, "_buildMetaData", EmptyBuildMetaData()):
+                with patch.dict(os.environ, {"DUNE_OPTS_FILE": optsFile}, clear=True):
+                    return packagemetadata._extractCMakeFlags()
+
+    def test_unix_line_endings(self):
+        flags = self.extract(self.OPTS)
+
+        self.assertEqual(flags, {"CMAKE_BUILD_TYPE": "Release", "USE_FEATURE": True})
+
+    def test_windows_line_endings(self):
+        flags = self.extract(self.OPTS.replace("\n", "\r\n"))
+
+        self.assertEqual(flags, {"CMAKE_BUILD_TYPE": "Release", "USE_FEATURE": True})
 
 
 if __name__ == "__main__":
