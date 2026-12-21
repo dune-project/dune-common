@@ -188,6 +188,19 @@ build_module() {
 }
 
 #
+# source the opts file $DUNE_OPTS_FILE in the current shell
+# If the file contains carriage returns, e.g., because it has Windows (CRLF)
+# line endings, these are removed before evaluating its content.
+#
+source_opts_file() {
+  if grep -q $'\r' "$DUNE_OPTS_FILE"; then
+    eval "$(tr -d '\r' < "$DUNE_OPTS_FILE")"
+  else
+    . "$DUNE_OPTS_FILE"
+  fi
+}
+
+#
 # load command options from an opts file
 # the name of the opts file is stored in the global variable $DUNE_OPTS_FILE
 #
@@ -205,7 +218,7 @@ load_opts() {
       if test -z "$BUILDDIR"; then
         # no builddir set yet, use build dir from opts file if set
         # Note: if --use-buiddir is used BUILDDIR will be set already
-        OPTS_FILE_BUILDDIR="$(eval BUILDDIR=""; . "$DUNE_OPTS_FILE"; eval echo \$BUILDDIR)"
+        OPTS_FILE_BUILDDIR="$(eval BUILDDIR=""; source_opts_file; eval echo \$BUILDDIR)"
         if test -n "$OPTS_FILE_BUILDDIR"; then
           BUILDDIR="$OPTS_FILE_BUILDDIR"
         fi
@@ -213,7 +226,7 @@ load_opts() {
       if test "$system_default_cmake" = "yes"; then
         # We use cmake for building, but CMAKE is not yet set.
         # Check the opts file for it
-        OPTS_FILE_CMAKE="$(eval CMAKE=""; . "$DUNE_OPTS_FILE"; eval echo \$CMAKE)"
+        OPTS_FILE_CMAKE="$(eval CMAKE=""; source_opts_file; eval echo \$CMAKE)"
         if test -n "$OPTS_FILE_CMAKE"; then
           CMAKE="$OPTS_FILE_CMAKE"
         fi
@@ -221,19 +234,19 @@ load_opts() {
     fi
   fi
   if test "x$DUNE_OPTS_FILE" != "x"; then
-    CMD_FLAGS_FROM_FILE="$(eval ${COMMAND}_FLAGS=""; . "$DUNE_OPTS_FILE"; eval echo \$${COMMAND}_FLAGS)"
+    CMD_FLAGS_FROM_FILE="$(eval ${COMMAND}_FLAGS=""; source_opts_file; eval echo \$${COMMAND}_FLAGS)"
     # special handling of cmake and configure
     if test "$command" = "configure" -o "$command" = "cmake"; then
       # load a couple of variables from opts file
-      CMAKE_MODULE_PATH="$(. "$DUNE_OPTS_FILE"; eval echo \$CMAKE_MODULE_PATH)"
-      CMAKE_FLAGS="$(. "$DUNE_OPTS_FILE"; eval echo \$CMAKE_FLAGS)"
-      CONFIGURE_FLAGS="$(. "$DUNE_OPTS_FILE"; eval echo \$CONFIGURE_FLAGS)"
+      CMAKE_MODULE_PATH="$(source_opts_file; eval echo \$CMAKE_MODULE_PATH)"
+      CMAKE_FLAGS="$(source_opts_file; eval echo \$CMAKE_FLAGS)"
+      CONFIGURE_FLAGS="$(source_opts_file; eval echo \$CONFIGURE_FLAGS)"
       if test "x$CONFIGURE_FLAGS" != "x" -a  "x$CMAKE_FLAGS" != "x"; then
         echo "ERROR: using both CONFIGURE_FLAGS and CMAKE_FLAGS in the options file $DUNE_OPTS_FILE" >&2
         exit 1
       fi
       # we load the same flags, regardless of the actual command
-      CMD_FLAGS_FROM_FILE="$(. "$DUNE_OPTS_FILE"; eval echo \$CMAKE_FLAGS \$CONFIGURE_FLAGS)"
+      CMD_FLAGS_FROM_FILE="$(source_opts_file; eval echo \$CMAKE_FLAGS \$CONFIGURE_FLAGS)"
       # warn if we use CONFIGURE_FLAGS with cmake or vice-versa
       if test "$command" = "cmake" -a  "x$CONFIGURE_FLAGS" != "x"; then
         echo "WARNING: inconsistent use!" >&2
@@ -801,7 +814,7 @@ usage () {
 create_module_list() {
   # try to get the resume file name from the options
   if test -z "$RESUME_FILE" && test -n "$DUNE_OPTS_FILE"; then
-    export RESUME_FILE="$(eval . \"$DUNE_OPTS_FILE\"; eval echo \$RESUME_FILE)"
+    export RESUME_FILE="$(source_opts_file; eval echo \$RESUME_FILE)"
   fi
 
   if test "$RESUME_FLAG" = "yes" ; then
@@ -898,6 +911,10 @@ while test $# -gt 0; do
         echo "ERROR: could not read opts file \"$DUNE_OPTS_FILE\""  >&2
         echo  >&2
         exit 1;
+      fi
+      if grep -q $'\r' "$DUNE_OPTS_FILE"; then
+        echo "WARNING: opts file \"$DUNE_OPTS_FILE\" contains Windows (CRLF) line endings." >&2
+        echo "         Carriage returns are ignored when reading it." >&2
       fi
     ;;
     --*-opts=*)

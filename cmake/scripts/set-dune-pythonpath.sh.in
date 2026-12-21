@@ -8,7 +8,12 @@ fi
 
 MODULE_PATHS="@CMAKE_BINARY_DIR@/python@MODULE_DEP_PYTHON_PATH@"
 
-source @DUNE_OPTS_FILE@
+# source the opts file, removing carriage returns (Windows line endings) if present
+if grep -q $'\r' "@DUNE_OPTS_FILE@"; then
+  eval "$(tr -d '\r' < "@DUNE_OPTS_FILE@")"
+else
+  source "@DUNE_OPTS_FILE@"
+fi
 export DUNE_CMAKE_FLAGS="$CMAKE_FLAGS"
 
 # for all module paths: check if path is contained in PYTHONPATH otherwise add

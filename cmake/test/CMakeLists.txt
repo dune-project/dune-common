@@ -33,6 +33,14 @@ add_test(
 
 set_tests_properties(dunecommonstandalonebuildtest PROPERTIES DEPENDS dunecommonstandaloneconfiguretest)
 
+# test that dunecontrol reads opts files with Windows (CRLF) line endings
+add_test(
+    NAME dunecontrolcrlfoptstest
+    COMMAND bash ${CMAKE_CURRENT_SOURCE_DIR}/dunecontrol_opts/check-crlf-opts.sh
+    ${PROJECT_SOURCE_DIR}/bin/dunecontrol
+)
+set_tests_properties(dunecontrolcrlfoptstest PROPERTIES LABELS buildsystem)
+
 if(Python3_Interpreter_FOUND)
   add_test(
       NAME cmakedocgeneratorextracttest

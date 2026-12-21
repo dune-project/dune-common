@@ -75,6 +75,11 @@ In order to build the DUNE core modules you need at least the following software
 
 ## Build system: Changelog
 
+- `dunecontrol` now accepts opts files with Windows (CRLF) line endings. Carriage
+  returns are ignored when reading the opts file and a warning is printed. The same
+  applies to the generated `set-dune-pythonpath` script and to the Python package
+  metadata that reads `CMAKE_FLAGS` from the opts file.
+
 - Add the CMake option `DUNE_REQUIRE_PYTHONBINDINGS`. When enabled, missing
   Python development packages or other unmet requirements for building the
   Python bindings produce a `FATAL_ERROR` during configuration instead of a

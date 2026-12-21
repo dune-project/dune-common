@@ -664,7 +664,11 @@ def _extractCMakeFlags():
         # TODO: check here if the duneOptsFile exists and warn if not
         #       Should be possible by checking return code of the subprocess
         #       so that other bash errors are also caught and warned about
-        command = ['bash', '-c', 'source ' + duneOptsFile + ' && echo "$CMAKE_FLAGS"']
+        # Carriage returns (e.g. from Windows line endings) are removed before
+        # evaluating the opts file. Files without them are sourced unchanged.
+        script = ('if grep -q $\'\\r\' "$1"; then eval "$(tr -d \'\\r\' < "$1")"; '
+                  'else source "$1"; fi && echo "$CMAKE_FLAGS"')
+        command = ['bash', '-c', script, 'bash', duneOptsFile]
         proc = subprocess.Popen(command, stdout=subprocess.PIPE)
         stdout, _ = proc.communicate()
         cmakeArgs = shlex.split(stdout.decode('utf-8'))
